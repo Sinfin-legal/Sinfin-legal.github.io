@@ -2627,16 +2627,15 @@ function renderDash(){
 `;
 }
 function miDiaHtml(){
- const t=today(),x=((db.vida||{}).dias||{})[t]||{};
- const tk=tareas().filter(z=>z.fecha===t&&z.tipo!=='Mensaje por responder'),th=tk.filter(z=>z.done).length;
- const gas=finDB().tx.filter(z=>z.date===t&&z.tipo==='Gasto'&&!z.master).reduce((a,z)=>a+(+z.amount||0),0);
+ const t=today(),v=db.vida||{},x=(v.dias||{})[t]||{};
+ const hs=v.habitos||[],hh=(x.hab||[]).filter(i=>hs.some(h=>h.id===i)).length;
  const AN=['','Muy mal','Mal','Normal','Bien','Muy bien'];
  const mv=(x.mov||[]).reduce((a,m)=>a+(+m.min||0),0),tp=(x.tpm||[]).length;
- const T=(ic,v,l)=>`<button type="button" class="mdt" data-midia><small>${l}</small><b>${v}</b></button>`;
+ const T=(v2,l)=>`<button type="button" class="mdt" data-midia><small>${l}</small><b>${v2}</b></button>`;
  return `<div class="panel midia"><h3>Mi día</h3><p>Tu día en un vistazo. Toca para completarlo.</p><div class="mdg">`+
-  T('',x.animo?AN[x.animo]:'¿Cómo estás?','Ánimo')+T('',(x.agua||0)+' / 8','Agua')+
-  T('',tk.length?th+' de '+tk.length:'Sin tareas','Por hacer')+T('',gas?eur(gas):'$ 0','Gastos de hoy')+
-  T('',mv?mv+' min':'—','Movimiento')+T('',tp?tp+(tp===1?' plan':' planes'):'—','Tiempo para mí')+
+  T(x.animo?AN[x.animo]:'¿Cómo estás?','Ánimo')+T((x.agua||0)+' / 8','Agua')+
+  T(hs.length?hh+' de '+hs.length:'Sin hábitos','Hábitos')+T(x.sueno?x.sueno+' h':'—','Sueño')+
+  T(mv?mv+' min':'—','Movimiento')+T(tp?tp+(tp===1?' plan':' planes'):'—','Tiempo para mí')+
   `</div><button type="button" class="primary mdgo" data-midia>Abrir Mi vida</button></div>`;
 }
 function atencionHtml(vivos){
@@ -3238,7 +3237,7 @@ render();
  const SANG=['Nada','Leve','Medio','Abundante'];
  const SINT=['Cólicos','Hinchazón','Dolor de cabeza','Dolor de espalda','Acné','Antojos','Pechos sensibles','Cansancio','Irritabilidad','Flujo'];
  const st={sub:'dia',d:today(),mes:today().slice(0,7)};
- const V=()=>{db.vida=db.vida||{};const v=db.vida;v.dias=v.dias||{};v.ciclo=v.ciclo||{on:false,inicios:[],largo:28,menstr:5};v.meta=v.meta||150;if(!v.habitos)v.habitos=['Tomar agua','Moverme','Leer','Dormir bien','Un rato para mí'].map((t,i)=>({id:'h'+(i+1),n:t}));return v};
+ const V=()=>{db.vida=db.vida||{};const v=db.vida;v.dias=v.dias||{};v.ciclo=v.ciclo||{on:false,inicios:[],largo:28,menstr:5};v.meta=v.meta||150;if(!v.habitos)v.habitos=['Leer','Meditar','Estirar 10 minutos','Hablar con alguien que quiero','Un rato sin pantallas'].map((t,i)=>({id:'h'+(i+1),n:t}));return v};
  const D=(d,mk)=>{const v=V();return v.dias[d]||(mk?(v.dias[d]={}):{})};
  const pd=d=>new Date(d+'T00:00');
  const iso=dt=>dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
@@ -3301,15 +3300,12 @@ render();
   <p class="vfrase">${esc(FRASES[ndia%FRASES.length])}</p>
   ${det?`<div class="vcard vdet"><p style="margin:0 0 10px">Detecté un gasto de <b>${eur(det.monto)}</b>${det.lugar?' en <b>'+esc(det.lugar)+'</b>':''}. ¿Lo sumo a Finanzas como <b>${esc(det.cat)}</b>?</p><div class="vrow"><button type="button" class="primary" data-v="detsi">Sí, súmalo</button><button type="button" data-v="detno">No</button></div></div>`:''}
   <div class="vcard"><h3>¿Cómo estás?</h3><p class="vs">Tu ánimo de hoy</p><div class="vani">${ani}</div></div>
-  <div class="vcard"><h3>Por hacer <small style="font:500 13px var(--f-sans);color:var(--muted)">${tk.length?tkh+'/'+tk.length:''}</small></h3><div class="vlist">${tkH||'<p class="vs">Nada pendiente para este día.</p>'}</div>
-   <div style="display:flex;gap:8px;margin-top:10px"><input id="v_tk" type="text" placeholder="Agregar algo por hacer…" style="margin:0"><button type="button" class="primary" data-v="addtk">Agregar</button></div></div>
   <div class="vcard"><h3>Sueño y agua</h3>
    <label for="v_sueno">Horas que dormiste</label><input id="v_sueno" type="number" min="0" max="24" step="0.5" inputmode="decimal" value="${x.sueno??''}" data-vi="sueno">
    <label style="display:block;margin-top:12px">Vasos de agua (meta 8)</label><div class="vcount"><button type="button" data-v="agua-">−</button><b>${x.agua||0}</b><button type="button" data-v="agua+">+</button></div></div>
   <div class="vcard"><h3>Movimiento</h3><p class="vs">Lo que hiciste hoy</p><div class="vlist">${mov||'<p class="vs">Aún no registras actividad este día.</p>'}</div>
    <div class="vact"><div><label for="v_act">Actividad</label><select id="v_act">${ACTS.map(a=>`<option>${a}</option>`).join('')}</select></div><div><label for="v_min">Minutos</label><input id="v_min" type="number" min="1" inputmode="numeric" placeholder="30"></div><button type="button" class="primary" data-v="addmov">Agregar</button></div></div>
   <div class="vcard"><h3>Tiempo para mí</h3><p class="vs">Lo que hiciste solo porque te gusta</p><div class="vrow">${tpmL().map(z=>`<button type="button" class="vchip ${tpm.includes(z)?'on':''}" data-v="tpm" data-n="${z}">${z}</button>`).join('')}</div></div>
-  ${H()?`<div class="vcard"><h3>Mi balance</h3><p class="vs">Marca lo que sí hiciste hoy por ti</p><div class="vrow">${BAL.map(z=>`<button type="button" class="vchip ${(x.bal||[]).includes(z)?'on':''}" data-v="bal" data-n="${z}">${z}</button>`).join('')}</div></div>`:''}
   <div class="vcard"><h3>Gratitud</h3><p class="vs">Tres cosas que agradeces hoy</p>${[0,1,2].map(i=>`<input type="text" data-vg="${i}" placeholder="Hoy agradezco…" value="${esc(g[i]||'')}">`).join('')}</div>
   <div class="vcard"><h3>Querido diario</h3><p class="vs">Escribe libre, nadie más lo ve. Si cuentas un gasto, te ofrezco sumarlo a Finanzas.</p><textarea data-vi="diario" placeholder="Hoy…">${esc(x.diario||'')}</textarea></div>${cic}`;
  }
